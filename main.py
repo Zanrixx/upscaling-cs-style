@@ -7,7 +7,7 @@ from train_stage2 import train_stage2
 
 
 def main():
-    train_stage2()
+    train_stage1(total_steps=10000)
 
 
 if __name__ == "__main__":

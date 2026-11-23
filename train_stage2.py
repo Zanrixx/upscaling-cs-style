@@ -11,7 +11,8 @@ from generator import RRDBNet
 from losses import VGGPerceptualLoss
 from metrics import evaluate_gan
 import lpips
-
+from torch.utils.tensorboard import SummaryWriter
+from visual import log_samples
 
 def train_stage2(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
                  val_hr_dir="data/TEST/hr", val_lr_dir="data/TEST/lr",
@@ -28,6 +29,12 @@ def train_stage2(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
 
     loader = DataLoader(SRdataset(hr_dir, lr_dir), batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(SRdataset(val_hr_dir, val_lr_dir, train=False), batch_size=1)
+
+    writer = SummaryWriter(os.path.join(ckpt_dir, "logs"))     
+    samples_dir = os.path.join(ckpt_dir, "samples")            
+    vis_loader = DataLoader(SRdataset("data/VIS/hr", "data/VIS/lr", train=False), batch_size=1)
+
+
 
     gen = RRDBNet(num_block=num_block).to(device)   
     disc = Discriminator().to(device)      
@@ -57,6 +64,7 @@ def train_stage2(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
     else:
         raise FileNotFoundError(f"не найдены веса стадии 1: {stage1_ckpt}")
 
+    log_samples(writer, gen, val_loader, device, step, samples_dir)
     while step < total_steps:
         for lr_img, hr_img in loader:
             lr_img, hr_img = lr_img.to(device), hr_img.to(device)
@@ -83,8 +91,20 @@ def train_stage2(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
             opt_g.step()
 
             step += 1
+            if step % 10 == 0:
+                writer.add_scalar("train/D", loss_d.item(), step)
+                writer.add_scalar("train/G", loss_g.item(), step)
+                writer.add_scalar("train/perceptual", loss_g_per.item(), step)
+
+
             if step % every == 0:
                 cur_psnr, cur_lpips = evaluate_gan(gen, val_loader, device, lpips_fn)
+
+                writer.add_scalar("val/lpips", cur_lpips, step)
+                writer.add_scalar("val/psnr", cur_psnr, step)
+                log_samples(writer, gen, vis_loader, device, step, samples_dir)
+                writer.flush()          
+
                 print(f"шаг:{step} D:{loss_d.item():.4f} G:{loss_g.item():.4f} (per {loss_g_per.item():.4f}) val psnr: {cur_psnr:.2f} lpips: {cur_lpips:.4f}")
                 save_checkpoint_gan(ckpt, gen, disc, opt_g, opt_d, step)
                 if cur_lpips < best_lpips:  
@@ -96,7 +116,7 @@ def train_stage2(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
                 break
 
     save_checkpoint_gan(ckpt, gen, disc, opt_g, opt_d, step)
-
+    writer.close()
 
 if __name__ == "__main__":
     train_stage2()

@@ -7,7 +7,8 @@ from metrics import evaluate
 from utils import *
 from dataset import SRdataset
 from generator import RRDBNet
-
+from torch.utils.tensorboard import SummaryWriter
+from visual import log_samples
 
 def train_stage1(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
                  val_hr_dir="data/TEST/hr", val_lr_dir="data/TEST/lr",
@@ -19,6 +20,10 @@ def train_stage1(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
     os.makedirs(ckpt_dir, exist_ok=True)
     ckpt = os.path.join(ckpt_dir, "latest.pth")
     best_ckpt = os.path.join(ckpt_dir, "best.pth")
+
+    writer = SummaryWriter(os.path.join(ckpt_dir, "logs")) 
+    samples_dir = os.path.join(ckpt_dir, "samples") 
+    vis_loader = DataLoader(SRdataset("data/VIS/hr", "data/VIS/lr", train=False), batch_size=1)
 
     loader = DataLoader(SRdataset(hr_dir, lr_dir), batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(SRdataset(val_hr_dir, val_lr_dir, train=False), batch_size=1)
@@ -39,6 +44,8 @@ def train_stage1(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
         best_psnr = evaluate(model, val_loader, device)      
         print("psnr до обучения:", best_psnr)
 
+    log_samples(writer, model, vis_loader, device, step, samples_dir)
+
     while step < total_steps:
         for lr_img, hr_img in loader:
             lr_img, hr_img = lr_img.to(device), hr_img.to(device)
@@ -51,9 +58,18 @@ def train_stage1(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
             optimizer.step()
 
             step += 1
+            if step % 10 == 0: #пишем лосс каждые 10 шагов, как во 2-й стадии
+                writer.add_scalar("train/L1", loss.item(), step)
+
             if step % every == 0:
                 current_psnr = evaluate(model, val_loader, device)
                 print(f"шаг:{step} потеря: {loss.item():.4f} psnr: {current_psnr:.2f}")
+
+                writer.add_scalar("val/psnr", current_psnr, step)
+                log_samples(writer, model, vis_loader, device, step, samples_dir)
+                writer.flush()
+
+
                 save_checkpoint(ckpt, model, optimizer, step)
                 if current_psnr > best_psnr:
                     best_psnr = current_psnr
