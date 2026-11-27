@@ -2,7 +2,7 @@
 import os
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from metrics import evaluate
 from utils import *
 from dataset import SRdataset
@@ -26,7 +26,12 @@ def train_stage1(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
     vis_loader = DataLoader(SRdataset("data/VIS/hr", "data/VIS/lr", train=False), batch_size=1)
 
     loader = DataLoader(SRdataset(hr_dir, lr_dir), batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(SRdataset(val_hr_dir, val_lr_dir, train=False), batch_size=1)
+
+    #для замера берём не весь val, а 25 кадров равномерно по списку (разные сцены, и считается быстро)
+    val_ds = SRdataset(val_hr_dir, val_lr_dir, train=False)
+    idx = list(range(0, len(val_ds), max(1, len(val_ds) // 25)))[:25]
+    val_loader = DataLoader(Subset(val_ds, idx), batch_size=1)
+
     model = RRDBNet(num_block=num_block).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
@@ -79,3 +84,4 @@ def train_stage1(hr_dir="data/TEST/hr", lr_dir="data/TEST/lr",
                 break
 
     save_checkpoint(ckpt, model, optimizer, step)
+    writer.close()
