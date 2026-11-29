@@ -40,8 +40,6 @@ def load_checkpoint_gan(path, gen, disc, opt_g, opt_d, device):
     opt_d.load_state_dict(state["opt_d"])
     return state["step"]
 
-
-
 def convert_keys(w):
     new = {}                       
     for k, v in w.items():          

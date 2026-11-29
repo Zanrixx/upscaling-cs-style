@@ -14,7 +14,7 @@ def main():
             stage1_ckpt="checkpoints/stage1_run1/best.pth",
             num_block=23,
             batch_size=4,
-            total_steps=60000,
+            total_steps=220000,
             every=1000,
             lr=1e-4,
             lambda_gan=1e-2,
