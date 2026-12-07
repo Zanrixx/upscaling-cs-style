@@ -29,12 +29,12 @@ if __name__ == "__main__":
     #     psnr, lp = evaluate_gan(gen, val_loader, device, lpips_fn)
     #     print(f"alpha={alpha}: psnr {psnr:.2f}  lpips {lp:.4f}")
 
-    for ALPHA in [1.2, 1.4, 1.6]:
-        torch.save({"model": interpolate(w1, w2, ALPHA), "step": 0},
-                f"checkpoints/interp/alpha_{ALPHA}.pth")
+    # for ALPHA in [1.2, 1.4, 1.6]:
+    #     torch.save({"model": interpolate(w1, w2, ALPHA), "step": 0},
+    #             f"checkpoints/interp/alpha_{ALPHA}.pth")
 
 
 
-    # ALPHA = 0.6
-    # os.makedirs("checkpoints/interp", exist_ok=True)
-    # torch.save({"model": interpolate(w1, w2, ALPHA), "step": 0}, "checkpoints/interp/final.pth")
+    ALPHA = 1
+    os.makedirs("checkpoints/interp", exist_ok=True)
+    torch.save({"model": interpolate(w1, w2, ALPHA), "step": 0}, "checkpoints/interp/final.pth")

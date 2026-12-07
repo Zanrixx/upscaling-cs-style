@@ -1,6 +1,6 @@
 import subprocess
 from pathlib import Path
-import imageio_ffmpeg  # Берём встроенный бинарник ffmpeg
+import imageio_ffmpeg  
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -20,7 +20,6 @@ def compress_to_270p(input_dir: Path, output_dir: Path):
         print(f"В папке {input_dir} не найдено видеофайлов.")
         return
 
-    # Получаем прямой путь к встроенному ffmpeg.exe
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
 
     for input_path in video_files:
